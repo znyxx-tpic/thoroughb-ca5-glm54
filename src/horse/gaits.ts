@@ -113,9 +113,11 @@ export const GAITS: Record<GaitName, GaitDef> = {
     // for four legs, with the largest gap after the lead foreleg lifts off).
     duty: 0.22,
     offsets: [0.42, 0.64, 0, 0.15],
-    // 0.8 m keeps a reach reserve at the top speed (11 m/s) so the body drop
-    // stays small and the hooves never sit on the IK limit.
-    stanceTravel: 0.8,
+    // 0.95 m gives a natural stride of 4.3 m (≈2.55 Hz at the top speed of 11 m/s;
+    // real gallops run at 2.2–2.5 Hz). The body sink that keeps the farthest hoof
+    // reachable stays below 0.1 m; the foreleg is fully extended at touchdown,
+    // as in a real gallop.
+    stanceTravel: 0.95,
     frequency: 2.1,
     lift: 0.38,
     bob: 0.08,

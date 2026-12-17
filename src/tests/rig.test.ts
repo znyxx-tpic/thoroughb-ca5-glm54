@@ -218,6 +218,29 @@ describe('Horse rig smoke test', () => {
     expect(Math.abs(radial.dot(forward))).toBeLessThan(0.1);
   });
 
+  it('shares one turn-rate budget between the rein and the fence deflection', () => {
+    const horse = new Horse(COAT_PRESETS[0]);
+    const straight: HorseInput = { targetSpeed: 6.6, turn: 0, graze: false };
+    let snapshot = horse.update(DT, straight);
+    for (let i = 0; i < 60 * 6 && snapshot.position.length() < 18.4; i++) {
+      snapshot = horse.update(DT, straight);
+    }
+    expect(snapshot.position.length()).toBeGreaterThan(18.3);
+    // Hold the rein that pushes towards the fence: turning by +δ moves the
+    // forward vector along (-sin h, 0, -cos h).
+    const radial = snapshot.position.clone().normalize();
+    const outward = new Vector3(-Math.sin(snapshot.heading), 0, -Math.cos(snapshot.heading));
+    const intoFence: HorseInput = { targetSpeed: 6.6, turn: outward.dot(radial) > 0 ? -1 : 1, graze: false };
+    let previous = snapshot.heading;
+    let maxHeadingStep = 0;
+    for (let i = 0; i < 60 * 3; i++) {
+      snapshot = horse.update(DT, intoFence);
+      maxHeadingStep = Math.max(maxHeadingStep, Math.abs(snapshot.heading - previous));
+      previous = snapshot.heading;
+    }
+    expect(maxHeadingStep).toBeLessThanOrEqual(MAX_TURN_RATE * DT + 1e-9);
+  });
+
   it('switches gait with speed and applies every coat preset', () => {
     const horse = new Horse(COAT_PRESETS[0]);
     const muzzle = horse.rig.head.getObjectByName('muzzle')! as Mesh;

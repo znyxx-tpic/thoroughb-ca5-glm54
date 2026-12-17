@@ -259,6 +259,26 @@ describe('planted hooves stay planted', () => {
     expect(airborneFraction(GAITS.gallop)).toBeGreaterThan(0.15);
   });
 
+  it('folds a swinging leg no tighter than its bones allow', () => {
+    // An extreme lift would pull the fetlock closer to the shoulder than the
+    // folded bones can reach; the target is then pulled out to the fold limit.
+    const gait = { ...GAITS.gallop, lift: 0.7 };
+    const stride = strideForSpeed(gait, 11);
+    let clamped = 0;
+    for (let i = 0; i < 360; i++) {
+      for (const leg of solvePose(LEGS, gait, i / 360, 11, stride).legs) {
+        const spec = LEGS[leg.index];
+        const span = Math.hypot(leg.target.x - leg.hip.x, leg.target.y - leg.hip.y);
+        expect(span).toBeGreaterThanOrEqual(Math.abs(spec.upperLen - spec.lowerLen));
+        const { end } = legForward(spec, leg);
+        expect(end.x).toBeCloseTo(leg.target.x, 6);
+        expect(end.y).toBeCloseTo(leg.target.y, 6);
+        if (leg.lift > 0.9 && span < Math.abs(spec.upperLen - spec.lowerLen) + 1e-3) clamped += 1;
+      }
+    }
+    expect(clamped).toBeGreaterThan(0);
+  });
+
   it('keeps a reach reserve at the top gallop speed', () => {
     const gait = GAITS.gallop;
     const speed = GAIT_SPEED_RANGE.gallop[1];
@@ -277,8 +297,9 @@ describe('planted hooves stay planted', () => {
         expect(end.y).toBeCloseTo(leg.target.y, 6);
       }
     }
-    // A small drop (measured: ≈0.06 m): the legs are not stretched to their
-    // limit to reach the ground.
-    expect(maxDrop).toBeLessThanOrEqual(0.08);
+    // A small body sink (measured: ≈0.09 m): the body only lowers as far as the
+    // farthest hoof needs; the foreleg is fully extended at touchdown, as in a
+    // real gallop.
+    expect(maxDrop).toBeLessThanOrEqual(0.1);
   });
 });

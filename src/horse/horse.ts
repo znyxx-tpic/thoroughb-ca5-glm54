@@ -162,8 +162,9 @@ export class Horse {
     // A standing horse does not pirouette on its planted hooves: the turn rate
     // scales with speed (a slow walking horse still turns).
     const speedFactor = clamp(this.speed / 6, 0, 1);
-    this.heading -=
+    const riddenStep =
       input.turn * MAX_TURN_RATE * (0.55 + 0.45 * speedFactor) * clamp(this.speed / 0.6, 0, 1) * dt;
+    this.heading -= riddenStep;
     this.rig.root.rotation.y = this.heading;
     const forward = this.scratchVector.set(Math.cos(this.heading), 0, -Math.sin(this.heading));
     this.rig.root.position.addScaledVector(forward, this.speed * dt);
@@ -181,7 +182,9 @@ export class Horse {
       const sign = tangentX * forward.x + tangentZ * forward.z >= 0 ? 1 : -1;
       const tangentHeading = Math.atan2(-sign * tangentZ, sign * tangentX);
       const remaining = wrapAngle(tangentHeading - this.heading);
-      const maxBend = MAX_TURN_RATE * dt;
+      // The rein and the deflection share one turn-rate budget, so a rider
+      // pushing into the fence cannot double the angular speed.
+      const maxBend = Math.max(0, MAX_TURN_RATE * dt - Math.abs(riddenStep));
       const bend = clamp(remaining, -maxBend, maxBend);
       this.heading += bend;
       // Pushing into the fence (a large remaining angle) also slows the horse,

@@ -182,13 +182,25 @@ export function solvePose(
     const rest = hoofRestTarget(spec, gait, phase, stride);
     const lift = hoofLift(gait, phase);
     // Inverse body transform so the hoof lands on its planted root-frame target.
-    const target = worldToBody(rest, body);
+    let target = worldToBody(rest, body);
     const hip = { x: spec.hip.x + hipSwing(spec, gait, phase), y: spec.hip.y };
+    // A leg cannot fold tighter than the difference of its bones: a swing hoof
+    // that would come closer to the joint (high lift over a sunken body) is
+    // pulled out to that limit, i.e. it is lifted a little less.
+    const minSpan = Math.abs(spec.upperLen - spec.lowerLen) + 1e-6;
+    const spanX = target.x - hip.x;
+    const spanY = target.y - hip.y;
+    const span = Math.hypot(spanX, spanY);
+    let fetlockY = rest.y;
+    if (span < minSpan) {
+      const scale = minSpan / Math.max(span, 1e-9);
+      target = span > 1e-9 ? { x: hip.x + spanX * scale, y: hip.y + spanY * scale } : { x: hip.x, y: hip.y - minSpan };
+      fetlockY = bodyToWorld(target, body).y;
+    }
     const solution = solveTwoBone(hip, target, spec.upperLen, spec.lowerLen, spec.bend);
     // Keep the hoof flat on the ground; during the swing the toe droops.
     const foot = -(body.pitch + solution.upper + solution.lower) - 1.05 * lift;
     const total = body.pitch + solution.upper + solution.lower + foot;
-    const fetlockY = rest.y;
     const hoofY =
       fetlockY -
       spec.footLen * Math.cos(total) -

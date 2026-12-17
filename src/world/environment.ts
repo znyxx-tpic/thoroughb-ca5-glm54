@@ -40,10 +40,10 @@ import {
 } from './textures';
 
 // Low evening sun (~20° elevation) for long golden-hour shadows. It sits in
-// front of the horse, ~45° off the default camera axis (azimuth 43°), so the
-// face is lit, the hindquarters fall into shadow and the cast shadow is visible
-// on the ground instead of hiding behind the horse.
-const SUN_DIRECTION = new Vector3(16, 5.9, 0).normalize();
+// front of the horse, ~33° off the default camera axis (camera azimuth 43°, sun
+// 11°), so the face is lit, the visible flank gets grazing light, the hindquarters
+// fall into shadow and the cast shadow is visible on the ground behind the horse.
+const SUN_DIRECTION = new Vector3(16, 5.9, 3).normalize();
 const FENCE_RADIUS = 21;
 const BLADE_COUNT = 5200;
 

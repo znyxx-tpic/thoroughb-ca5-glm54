@@ -64,8 +64,9 @@ src/ui/panel.ts        HUD wiring
 - **Legs** are solved per frame with analytic two-bone IK against each hoof's stance/swing
   target. During the stance phase the hoof is planted in world space; during the swing
   phase it lifts on an arc and moves ahead of the body.
-- **Body** motion (drop, pitch, roll) is derived from which legs bear weight, with a
-  suspension phase in the gallop.
+- **Body** motion: bob and pitch follow the gait's beat (one or two oscillations per
+  stride, with a suspension phase in the gallop); the body sink is derived from the
+  reach of the planted legs; the trunk rolls towards the side whose hind leg is swinging.
 - **Look**: `MeshPhysicalMaterial` with sheen, bump and a light clearcoat; canvas-generated
   coat textures with dapples; ACES filmic tone mapping; a 2048² PCF shadow map that follows
   the horse; an environment map pre-filtered from the scene's own sky.
