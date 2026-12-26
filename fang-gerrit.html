@@ -224,6 +224,41 @@ THE SOFTWARE.
       background: #ff5d68;
     }
 
+    .event-status {
+      position: absolute;
+      top: max(96px, calc(env(safe-area-inset-top) + 80px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 12px;
+      border: 1px solid rgb(255 255 255 / 20%);
+      border-radius: 99px;
+      background: rgb(20 90 110 / 84%);
+      box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+      color: #dff8ff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+    }
+
+    .event-status.warning {
+      background: rgb(190 55 65 / 88%);
+      color: #fff;
+      animation: status-pulse .65s ease-in-out infinite;
+    }
+
+    @keyframes status-pulse {
+      50% {
+        filter: brightness(1.18);
+      }
+    }
+
+    .event-status.turbo {
+      background: rgb(20 130 150 / 88%);
+      color: #e8fdff;
+    }
+
     .touch-controls {
       position: absolute;
       right: 0;
@@ -282,6 +317,76 @@ THE SOFTWARE.
       background: linear-gradient(145deg, rgb(255 255 255 / 42%), rgb(255 255 255 / 14%));
       box-shadow: 0 5px 18px rgb(0 0 0 / 24%);
       will-change: transform;
+    }
+
+    .action-controls {
+      display: grid;
+      justify-items: end;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .turbo-button {
+      position: relative;
+      display: grid;
+      width: min(20vw, 76px);
+      max-width: 76px;
+      aspect-ratio: 1;
+      place-items: center;
+      align-content: center;
+      overflow: hidden;
+      border: 2px solid rgb(175 235 255 / 60%);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #287f99, #174657);
+      box-shadow: 0 5px 0 #0d303d, 0 10px 24px rgb(0 0 0 / 24%);
+      color: #e9fcff;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .turbo-button span:not(.turbo-energy) {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .05em;
+    }
+
+    .turbo-button small {
+      margin-top: 2px;
+      font-size: 8px;
+      font-weight: 800;
+    }
+
+    .turbo-button.active {
+      border-color: #fff;
+      background: linear-gradient(145deg, #62e7ff, #2594ca);
+      box-shadow: 0 5px 0 #0d303d, 0 0 0 8px rgb(98 231 255 / 16%), 0 10px 24px rgb(0 0 0 / 24%);
+      color: #103b4a;
+    }
+
+    .turbo-button.empty {
+      filter: grayscale(.8);
+      opacity: .65;
+    }
+
+    .turbo-energy {
+      position: absolute;
+      right: 13px;
+      bottom: 9px;
+      left: 13px;
+      height: 4px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgb(0 0 0 / 28%);
+    }
+
+    #turbo-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-origin: left;
+      border-radius: inherit;
+      background: #b9f6ff;
     }
 
     .catch-button {
@@ -650,6 +755,14 @@ THE SOFTWARE.
       .catch-button {
         width: 86px;
       }
+
+      .turbo-button {
+        width: 60px;
+      }
+
+      .action-controls {
+        gap: 9px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -687,16 +800,24 @@ THE SOFTWARE.
       </div>
     </header>
     <div class="time-track"><div id="time-fill"></div></div>
+    <div class="event-status" id="event-status" aria-live="off" hidden></div>
     <div id="toast" role="status" aria-live="polite"></div>
-    <div class="desktop-hint"><kbd>WASD</kbd> laufen · <kbd>Leertaste</kbd> oder Klick auf Gerrit zum Fangen · <kbd>Esc</kbd> Pause</div>
+    <div class="desktop-hint"><kbd>WASD</kbd> laufen · <kbd>Shift</kbd> Turbo · <kbd>Leertaste</kbd> fangen · <kbd>Esc</kbd> Pause</div>
     <div class="touch-controls">
       <div class="joystick" id="joystick" role="group" aria-label="Bewegungs-Joystick">
         <div class="stick" id="stick"></div>
       </div>
-      <button class="catch-button" id="catch" type="button" aria-label="Gerrit fangen">
-        <span>FANGEN</span>
-        <small id="catch-hint">näher ran</small>
-      </button>
+      <div class="action-controls">
+        <button class="turbo-button" id="turbo" type="button" aria-label="Turbo gedrückt halten">
+          <span>TURBO</span>
+          <small id="turbo-hint">halten</small>
+          <span class="turbo-energy"><span id="turbo-fill"></span></span>
+        </button>
+        <button class="catch-button" id="catch" type="button" aria-label="Gerrit fangen">
+          <span>FANGEN</span>
+          <small id="catch-hint">näher ran</small>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -704,11 +825,11 @@ THE SOFTWARE.
     <main class="panel">
       <div class="kicker" id="kicker">DAS 3D-FANGSPIEL</div>
       <h1 id="title">Fang Gerrit!</h1>
-      <p class="message" id="message">Gerrit ist flink und immer einen Schritt voraus. Verfolge ihn durch den Raum und fange ihn, bevor die Zeit abläuft.</p>
+      <p class="message" id="message">Sammle Sterne, Uhren und Zeitlupen, setze deinen Turbo gezielt ein und fange Gerrit, bevor die Zeit abläuft. Schnelle Fänge erhöhen deinen Combo-Bonus!</p>
       <div class="rules" id="rules">
         <div class="rule"><span>◉</span><strong>JOYSTICK<br>ODER WASD</strong></div>
-        <div class="rule"><span>🏃</span><strong>NAH<br>DRAN KOMMEN</strong></div>
-        <div class="rule"><span>✦</span><strong>FANGEN<br>AUSLÖSEN</strong></div>
+        <div class="rule"><span>★</span><strong>BONI SAMMELN<br>UND TURBO</strong></div>
+        <div class="rule"><span>✦</span><strong>BLITZFÄNGE<br>KOMBINIEREN</strong></div>
       </div>
       <button class="primary" id="primary" type="button">Los geht’s</button>
       <button class="secondary" id="secondary" type="button" hidden>Hauptmenü</button>
@@ -4976,6 +5097,7 @@ void main() {
     Sprite,
     SpriteMaterial,
     SRGBColorSpace,
+    TorusGeometry,
     Vector2,
     Vector3,
     WebGLRenderer
@@ -4996,11 +5118,15 @@ void main() {
     distance: document.getElementById('distance'),
     score: document.getElementById('score'),
     timeFill: document.getElementById('time-fill'),
+    eventStatus: document.getElementById('event-status'),
     toast: document.getElementById('toast'),
     sound: document.getElementById('sound'),
     pause: document.getElementById('pause'),
     joystick: document.getElementById('joystick'),
     stick: document.getElementById('stick'),
+    turbo: document.getElementById('turbo'),
+    turboFill: document.getElementById('turbo-fill'),
+    turboHint: document.getElementById('turbo-hint'),
     catch: document.getElementById('catch'),
     catchHint: document.getElementById('catch-hint')
   };
@@ -5316,6 +5442,9 @@ void main() {
   buildRoom();
   const gerrit = createCharacter(0xffc94f, 0x315c8c, 0xe85d4a, 'GERRIT', '#d9534f');
   const player = createCharacter(0x36c9b4, 0x263f67, null, 'DU', '#168f83');
+  const pickupGroup = new Group();
+  const pickups = [];
+  scene.add(pickupGroup);
 
   const keys = new Set();
   const joystickInput = new Vector2();
@@ -5343,6 +5472,122 @@ void main() {
   let soundEnabled = true;
   let lastCountdownSecond = -1;
   let bestScore = loadBestScore();
+  let combo = 0;
+  let levelElapsed = 0;
+  let pickupsCollected = 0;
+  let turboEnergy = 1;
+  let turboActive = false;
+  let turboHeld = false;
+  let turboPointer = null;
+  let turboRegenDelay = 0;
+  let turboUsedThisLevel = false;
+  let slowTime = 0;
+  let dashCountdown = 6.5;
+  let dashWarning = 0;
+  let dashTime = 0;
+
+  function clearPickups() {
+    for (const pickup of pickups) {
+      pickupGroup.remove(pickup.group);
+      pickup.group.traverse(object => {
+        if (object.isMesh) {
+          object.geometry.dispose();
+          object.material.dispose();
+        }
+      });
+    }
+    pickups.length = 0;
+  }
+
+  function spawnPickups() {
+    clearPickups();
+    const count = Math.min(12, 8 + Math.floor((level - 1) / 2));
+    for (let i = 0; i < count; i += 1) {
+      const type = i % 6 === 2 ? 'clock' : i % 6 === 5 ? 'slow' : 'star';
+      const color = type === 'star' ? 0xffd45e : type === 'clock' ? 0x62d9ff : 0xb99aff;
+      const t = (0.995 + i * 0.073) % 1;
+      const point = path.getPointAt(t);
+      const tangent = path.getTangentAt(t).normalize();
+      const normal = new Vector3(-tangent.z, 0, tangent.x).normalize();
+      const offset = i === 0 ? 0 : Math.sin(i * 2.17) * 1.65;
+      point.addScaledVector(normal, offset);
+      point.y = 0;
+
+      const group = new Group();
+      group.position.copy(point);
+      pickupGroup.add(group);
+      const body = new Group();
+      body.position.y = 0.85;
+      group.add(body);
+      const pickupMaterial = material(color, { emissive: color, emissiveIntensity: 0.32, flatShading: true });
+
+      if (type === 'star') {
+        addMesh(new IcosahedronGeometry(0.34, 0), pickupMaterial, body);
+      } else if (type === 'clock') {
+        const face = addMesh(new CylinderGeometry(0.34, 0.34, 0.12, 20), pickupMaterial, body);
+        face.rotation.x = Math.PI / 2;
+        addMesh(new BoxGeometry(0.045, 0.22, 0.045), new MeshBasicMaterial({ color: 0xffffff }), body, 0, 0.08, 0.08);
+        const hand = addMesh(new BoxGeometry(0.045, 0.18, 0.045), new MeshBasicMaterial({ color: 0xffffff }), body, 0.07, 0, 0.08);
+        hand.rotation.z = -Math.PI / 3;
+      } else {
+        addMesh(new TorusGeometry(0.34, 0.09, 8, 24), pickupMaterial, body);
+        const inner = addMesh(new TorusGeometry(0.22, 0.055, 8, 20), pickupMaterial.clone(), body);
+        inner.rotation.y = Math.PI / 2;
+      }
+
+      const ring = addMesh(new RingGeometry(0.42, 0.52, 24), new MeshBasicMaterial({ color, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false }), group, 0, 0.045, 0);
+      ring.rotation.x = -Math.PI / 2;
+      ring.castShadow = false;
+      pickups.push({ group, body, ring, type, phase: i * 0.73 });
+    }
+  }
+
+  function updatePickupVisuals() {
+    for (const pickup of pickups) {
+      if (!pickup.group.visible) {
+        continue;
+      }
+      pickup.body.position.y = 0.85 + Math.sin(elapsed * 3 + pickup.phase) * 0.12;
+      pickup.body.rotation.y = elapsed * (pickup.type === 'slow' ? 2.8 : 1.8) + pickup.phase;
+      const pulse = 1 + Math.sin(elapsed * 4 + pickup.phase) * 0.08;
+      pickup.ring.scale.setScalar(pulse);
+      pickup.ring.material.opacity = 0.45 + Math.sin(elapsed * 4 + pickup.phase) * 0.12;
+    }
+  }
+
+  function collectPickups() {
+    for (const pickup of pickups) {
+      if (!pickup.group.visible) {
+        continue;
+      }
+      const dx = player.group.position.x - pickup.group.position.x;
+      const dz = player.group.position.z - pickup.group.position.z;
+      if (dx * dx + dz * dz > 1.21) {
+        continue;
+      }
+      pickup.group.visible = false;
+      pickupsCollected += 1;
+      if (pickup.type === 'star') {
+        score += 250;
+        showToast('★ Stern: +250 Punkte');
+        tone(740, 0.12, 'triangle', 0.05);
+        tone(980, 0.18, 'triangle', 0.04, 0.08);
+      } else if (pickup.type === 'clock') {
+        timeLeft = Math.min(levelTime + 10, timeLeft + 3.5);
+        showToast('Uhr: +3,5 Sekunden');
+        tone(520, 0.12, 'sine', 0.05);
+        tone(780, 0.2, 'sine', 0.045, 0.09);
+      } else {
+        slowTime = Math.max(slowTime, 4.5);
+        showToast('Zeitlupe: Gerrit ist 4,5 s langsamer');
+        tone(420, 0.25, 'sine', 0.05);
+        tone(280, 0.35, 'sine', 0.04, 0.1);
+      }
+      if (navigator.vibrate) {
+        navigator.vibrate(35);
+      }
+    }
+  }
 
   function loadBestScore() {
     try {
@@ -5424,8 +5669,9 @@ void main() {
     state = 'menu';
     level = 1;
     score = 0;
+    combo = 0;
     resetPositions();
-    setOverlay('DAS 3D-FANGSPIEL', 'Fang Gerrit!', 'Gerrit ist flink und immer einen Schritt voraus. Verfolge ihn durch den Raum und fange ihn, bevor die Zeit abläuft.', 'Los geht’s');
+    setOverlay('DAS 3D-FANGSPIEL', 'Fang Gerrit!', 'Sammle Sterne, Uhren und Zeitlupen, setze deinen Turbo gezielt ein und fange Gerrit, bevor die Zeit abläuft. Schnelle Fänge erhöhen deinen Combo-Bonus!', 'Los geht’s');
     updateHud();
   }
 
@@ -5433,6 +5679,7 @@ void main() {
     ensureAudio();
     score = 0;
     level = 1;
+    combo = 0;
     startLevel();
   }
 
@@ -5444,7 +5691,7 @@ void main() {
     resetPositions();
     state = 'playing';
     hideOverlay();
-    showToast(`Level ${level} – lauf!`);
+    showToast(`Level ${level} – Boni sammeln und Gerrit jagen!`);
     tone(520, 0.12, 'triangle', 0.045, 0);
     tone(780, 0.18, 'triangle', 0.045, 0.1);
     updateHud();
@@ -5456,12 +5703,28 @@ void main() {
     const tangent = path.getTangentAt(gerritT).normalize();
     gerrit.group.position.copy(gerritPosition);
     gerrit.group.rotation.y = Math.atan2(tangent.x, tangent.z);
+    gerrit.ring.material.color.setHex(0xe85d4a);
+    gerrit.ring.scale.setScalar(1);
     player.group.position.copy(gerritPosition).addScaledVector(tangent, -3.1);
     player.group.position.y = 0;
     player.group.rotation.y = Math.atan2(tangent.x, tangent.z);
     playerVelocity.set(0, 0, 0);
     joystickInput.set(0, 0);
+    keys.clear();
+    turboEnergy = 1;
+    turboActive = false;
+    turboHeld = false;
+    turboPointer = null;
+    turboRegenDelay = 0;
+    turboUsedThisLevel = false;
+    levelElapsed = 0;
+    pickupsCollected = 0;
+    slowTime = 0;
+    dashCountdown = Math.max(4.5, 6.5 - (level - 1) * 0.15);
+    dashWarning = 0;
+    dashTime = 0;
     resetJoystick();
+    spawnPickups();
     lastDistance = player.group.position.distanceTo(gerrit.group.position);
     camera.position.copy(player.group.position).add(cameraOffset);
     cameraTarget.copy(player.group.position);
@@ -5473,9 +5736,16 @@ void main() {
       return;
     }
     state = 'levelComplete';
+    turboActive = false;
+    turboHeld = false;
+    turboPointer = null;
+    const fastCatch = levelElapsed <= 12;
+    combo = fastCatch ? combo + 1 : 1;
     const levelPoints = 100 * level;
     const timeBonus = Math.ceil(timeLeft) * 10;
-    const earned = levelPoints + timeBonus;
+    const comboBonus = Math.max(0, combo - 1) * 150;
+    const turboBonus = turboUsedThisLevel ? 100 : 0;
+    const earned = levelPoints + timeBonus + comboBonus + turboBonus;
     score += earned;
     bestScore = Math.max(bestScore, score);
     saveBestScore();
@@ -5484,7 +5754,9 @@ void main() {
       navigator.vibrate([70, 45, 110]);
     }
     createCatchBurst(gerrit.group.position);
-    setOverlay(`LEVEL ${level} GESCHAFFT`, 'Gefangen!', `Stark! Du erhältst ${earned.toLocaleString('de-DE')} Punkte – davon ${timeBonus.toLocaleString('de-DE')} für deine Restzeit. Gerrit wird im nächsten Level noch schneller.`, `Level ${level + 1} starten`, 'Neu starten');
+    const kicker = combo > 1 ? `COMBO ×${combo} · LEVEL ${level}` : `LEVEL ${level} GESCHAFFT`;
+    const message = `${earned.toLocaleString('de-DE')} Punkte: ${timeBonus.toLocaleString('de-DE')} für Zeit, ${comboBonus.toLocaleString('de-DE')} für Combo und ${turboBonus.toLocaleString('de-DE')} für Turbo. Gesammelte Boni: ${pickupsCollected}. Gerrit wird im nächsten Level schneller.`;
+    setOverlay(kicker, fastCatch ? 'Blitzfang!' : 'Gefangen!', message, `Level ${level + 1} starten`, 'Neu starten');
     updateHud();
   }
 
@@ -5494,6 +5766,9 @@ void main() {
     }
     state = 'gameover';
     timeLeft = 0;
+    turboActive = false;
+    turboHeld = false;
+    turboPointer = null;
     bestScore = Math.max(bestScore, score);
     saveBestScore();
     tone(260, 0.25, 'sawtooth', 0.04, 0);
@@ -5505,6 +5780,9 @@ void main() {
   function togglePause() {
     if (state === 'playing') {
       state = 'paused';
+      turboActive = false;
+      turboHeld = false;
+      turboPointer = null;
       resetJoystick();
       keys.clear();
       setOverlay('PAUSE', 'Kurz durchatmen', 'Gerrit wartet auf dich. Setze die Verfolgung fort, wenn du bereit bist.', 'Weiterspielen', 'Neu starten');
@@ -5574,8 +5852,39 @@ void main() {
     character.group.rotation.y = Math.atan2(tangent.x, tangent.z);
   }
 
+  function updateGerritEvents(dt) {
+    slowTime = Math.max(0, slowTime - dt);
+    if (dashWarning > 0) {
+      dashWarning = Math.max(0, dashWarning - dt);
+      if (dashWarning === 0) {
+        dashTime = 1.8;
+        showToast('Gerrit sprintet jetzt – Turbo einsetzen!');
+        tone(320, 0.16, 'sawtooth', 0.04);
+        tone(520, 0.2, 'sawtooth', 0.04, 0.12);
+      }
+    } else if (dashTime > 0) {
+      dashTime = Math.max(0, dashTime - dt);
+      if (dashTime === 0) {
+        dashCountdown = Math.max(4.5, 8 - (level - 1) * 0.2);
+      }
+    } else {
+      dashCountdown -= dt;
+      if (dashCountdown <= 0) {
+        dashWarning = 1.25;
+        showToast('Achtung – Gerrit kündigt einen Sprint an!');
+        tone(190, 0.16, 'square', 0.035);
+        tone(190, 0.16, 'square', 0.035, 0.24);
+      }
+    }
+
+    const dashing = dashWarning > 0 || dashTime > 0;
+    gerrit.ring.material.color.setHex(dashing ? 0xff4d5e : slowTime > 0 ? 0x75b9ff : 0xe85d4a);
+    gerrit.ring.scale.setScalar(dashWarning > 0 ? 1 + Math.sin(elapsed * 18) * 0.22 : 1);
+  }
+
   function updateGame(dt) {
     timeLeft -= dt;
+    levelElapsed += dt;
     if (timeLeft <= 0) {
       gameOver();
       return;
@@ -5587,8 +5896,11 @@ void main() {
       lastCountdownSecond = countdownSecond;
     }
 
+    updateGerritEvents(dt);
     const panic = lastDistance < 3.4 ? 1.22 : 1;
-    const gerritSpeed = Math.min(5.15, 3 + (level - 1) * 0.28) * panic;
+    const dashBoost = dashTime > 0 ? 1.5 : 1;
+    const slowBoost = slowTime > 0 ? 0.55 : 1;
+    const gerritSpeed = Math.min(5.15, 3 + (level - 1) * 0.28) * panic * dashBoost * slowBoost;
     gerritT = (gerritT + gerritSpeed * dt / pathLength) % 1;
     placeOnPath(gerrit, gerritT);
     animateCharacter(gerrit, elapsed, gerritSpeed, true);
@@ -5609,7 +5921,24 @@ void main() {
       moveVector.normalize();
     }
 
-    const playerSpeed = Math.min(6.6, 5.9 + (level - 1) * 0.08);
+    const turboWanted = turboHeld || keys.has('ShiftLeft') || keys.has('ShiftRight');
+    turboActive = turboWanted && moveVector.lengthSq() > 0.04 && turboEnergy > 0.005;
+    if (turboActive) {
+      turboEnergy = Math.max(0, turboEnergy - dt * 0.3);
+      turboRegenDelay = 0.75;
+      turboUsedThisLevel = true;
+      if (turboEnergy <= 0.005) {
+        turboEnergy = 0;
+        turboActive = false;
+      }
+    } else {
+      turboRegenDelay = Math.max(0, turboRegenDelay - dt);
+      if (turboRegenDelay === 0) {
+        turboEnergy = Math.min(1, turboEnergy + dt * 0.2);
+      }
+    }
+
+    const playerSpeed = Math.min(6.6, 5.9 + (level - 1) * 0.08) * (turboActive ? 1.45 : 1);
     targetVelocity.copy(moveVector).multiplyScalar(playerSpeed);
     playerVelocity.lerp(targetVelocity, 1 - Math.exp(-dt * 11));
     player.group.position.addScaledVector(playerVelocity, dt);
@@ -5626,6 +5955,7 @@ void main() {
     animateCharacter(player, elapsed, velocityLength, velocityLength > 0.25);
 
     lastDistance = player.group.position.distanceTo(gerrit.group.position);
+    collectPickups();
     const ready = lastDistance <= 1.85;
     ui.catch.classList.toggle('ready', ready);
     ui.catchHint.textContent = ready ? 'JETZT!' : 'näher ran';
@@ -5658,13 +5988,39 @@ void main() {
   }
 
   function updateHud() {
-    ui.level.textContent = `LEVEL ${level}`;
+    ui.level.textContent = combo > 1 && state !== 'menu' ? `LEVEL ${level} · COMBO ×${combo}` : `LEVEL ${level}`;
     ui.time.textContent = `${Math.max(0, timeLeft).toFixed(1).replace('.', ',')} s`;
     ui.distance.textContent = state === 'menu' ? '–' : `${lastDistance.toFixed(1).replace('.', ',')} m`;
     ui.score.textContent = score.toLocaleString('de-DE');
     const ratio = MathUtils.clamp(timeLeft / levelTime, 0, 1);
     ui.timeFill.style.transform = `scaleX(${ratio})`;
     ui.timeFill.classList.toggle('danger', timeLeft <= 10);
+    ui.turboFill.style.transform = `scaleX(${turboEnergy})`;
+    ui.turbo.classList.toggle('active', turboActive);
+    ui.turbo.classList.toggle('empty', turboEnergy <= 0.005);
+    ui.turboHint.textContent = turboActive ? 'AKTIV' : turboEnergy <= 0.005 ? 'leer' : `${Math.round(turboEnergy * 100)}%`;
+
+    let eventText = '';
+    let warning = false;
+    let turbo = false;
+    if (state === 'playing') {
+      if (dashWarning > 0) {
+        eventText = `⚠ GERRIT-SPRINT IN ${dashWarning.toFixed(1).replace('.', ',')} s`;
+        warning = true;
+      } else if (dashTime > 0) {
+        eventText = `⚡ GERRIT-SPRINT ${dashTime.toFixed(1).replace('.', ',')} s`;
+        warning = true;
+      } else if (slowTime > 0) {
+        eventText = `ZEITLUPE ${slowTime.toFixed(1).replace('.', ',')} s`;
+      } else if (turboActive) {
+        eventText = 'TURBO AKTIV';
+        turbo = true;
+      }
+    }
+    ui.eventStatus.textContent = eventText;
+    ui.eventStatus.hidden = !eventText;
+    ui.eventStatus.classList.toggle('warning', warning);
+    ui.eventStatus.classList.toggle('turbo', turbo);
   }
 
   function resize() {
@@ -5721,6 +6077,28 @@ void main() {
   ui.joystick.addEventListener('pointercancel', resetJoystick);
   ui.joystick.addEventListener('lostpointercapture', resetJoystick);
 
+  function releaseTurbo(event) {
+    if (event && turboPointer !== null && event.pointerId !== turboPointer) {
+      return;
+    }
+    turboHeld = false;
+    turboPointer = null;
+  }
+
+  ui.turbo.addEventListener('pointerdown', event => {
+    if (state !== 'playing' || turboPointer !== null) {
+      return;
+    }
+    event.preventDefault();
+    ensureAudio();
+    turboPointer = event.pointerId;
+    turboHeld = true;
+    ui.turbo.setPointerCapture(event.pointerId);
+  });
+  ui.turbo.addEventListener('pointerup', releaseTurbo);
+  ui.turbo.addEventListener('pointercancel', releaseTurbo);
+  ui.turbo.addEventListener('lostpointercapture', releaseTurbo);
+
   ui.catch.addEventListener('pointerdown', event => {
     event.preventDefault();
     attemptCatch();
@@ -5775,6 +6153,7 @@ void main() {
   window.addEventListener('keyup', event => keys.delete(event.code));
   window.addEventListener('blur', () => {
     keys.clear();
+    releaseTurbo();
     resetJoystick();
     if (state === 'playing') {
       togglePause();
@@ -5811,6 +6190,7 @@ void main() {
       animateCharacter(gerrit, elapsed, 0, false);
       animateCharacter(player, elapsed, 0, false);
     }
+    updatePickupVisuals();
     updateEffects(dt);
     updateCamera(dt);
     renderer.render(scene, camera);
